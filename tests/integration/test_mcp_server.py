@@ -23,6 +23,9 @@ EXPECTED_TOOLS = {
     "set_daily_goal",
     "get_daily_goal",
     "toggle_day_off",
+    "set_goal_profile",
+    "list_goal_profiles",
+    "set_active_profile",
     "register_workout",
     "get_last_workout",
     "get_personal_record",
@@ -55,7 +58,7 @@ def test_server_registers_all_twenty_nine_tools():
     tools = server._tool_manager.list_tools()
     tool_names = {t.name for t in tools}
 
-    assert len(tools) == 34
+    assert len(tools) == 37
     assert tool_names == EXPECTED_TOOLS
 
 

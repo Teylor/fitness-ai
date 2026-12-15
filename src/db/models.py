@@ -117,6 +117,32 @@ class DailyGoal(BaseModel):
         table_name = "daily_goals"
 
 
+class GoalProfile(BaseModel):
+    """Macro goal for a profile (bulk/cut/maintain) and day type (training/day-off)."""
+
+    profile = CharField()  # 'bulk' | 'cut' | 'maintain'
+    is_day_off = BooleanField(default=False)
+    kcal = FloatField()
+    protein = FloatField()
+    carbs = FloatField()
+    fat = FloatField()
+    created_at = DateTimeField(default=SQL("datetime('now')"))
+
+    class Meta:
+        table_name = "goal_profiles"
+        indexes = ((("profile", "is_day_off"), True),)
+
+
+class AppSetting(BaseModel):
+    """Simple key-value application settings."""
+
+    key = CharField(primary_key=True)
+    value = TextField()
+
+    class Meta:
+        table_name = "app_settings"
+
+
 class Exercise(BaseModel):
     """Exercise catalog."""
 
@@ -263,6 +289,8 @@ ALL_MODELS = [
     RecipeItem,
     MealEntry,
     DailyGoal,
+    GoalProfile,
+    AppSetting,
     DailyCreatine,
     DailySupplementToggle,
     BodyProgressLog,
