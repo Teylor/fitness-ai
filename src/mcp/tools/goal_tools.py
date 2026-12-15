@@ -61,6 +61,50 @@ def get_daily_goal(date: Optional[str] = None) -> dict:
         return {"status": "error", "code": "internal", "message": str(exc)}
 
 
+def set_goal_profile(
+    profile: str,
+    kcal: float,
+    protein: float,
+    carbs: float,
+    fat: float,
+    day_off: bool = False,
+) -> dict:
+    """Create or update the macro goal for a profile (bulk/cut/maintain), training or day-off."""
+    service = GoalService()
+    try:
+        saved = service.set_profile_goal(
+            profile=profile,
+            kcal=kcal,
+            protein=protein,
+            carbs=carbs,
+            fat=fat,
+            is_day_off=day_off,
+        )
+        return {"status": "ok", "profile": asdict(saved), "profiles": service.get_goal_profiles()}
+    except ToolError as err:
+        return err.to_dict()
+    except Exception as exc:
+        return {"status": "error", "code": "internal", "message": str(exc)}
+
+
+def list_goal_profiles() -> dict:
+    """List all configured goal profiles (bulk/cut/maintain x training/day-off) and the active one."""
+    service = GoalService()
+    return {"status": "ok", **service.get_goal_profiles()}
+
+
+def set_active_profile(profile: str) -> dict:
+    """Activate one of the goal profiles (bulk/cut/maintain) globally."""
+    service = GoalService()
+    try:
+        service.set_active_profile(profile)
+        return {"status": "ok", "active_profile": profile, "profiles": service.get_goal_profiles()}
+    except ToolError as err:
+        return err.to_dict()
+    except Exception as exc:
+        return {"status": "error", "code": "internal", "message": str(exc)}
+
+
 def toggle_day_off(
     date: Optional[str] = None,
     is_day_off: Optional[bool] = None,

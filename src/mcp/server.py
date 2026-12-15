@@ -18,7 +18,14 @@ from src.mcp.tools.exercise_tools import (
     list_exercises,
     update_exercise,
 )
-from src.mcp.tools.goal_tools import get_daily_goal, set_daily_goal, toggle_day_off
+from src.mcp.tools.goal_tools import (
+    get_daily_goal,
+    list_goal_profiles,
+    set_active_profile,
+    set_daily_goal,
+    set_goal_profile,
+    toggle_day_off,
+)
 from src.mcp.tools.ingredient_tools import (
     create_ingredient,
     delete_ingredient,
@@ -80,10 +87,13 @@ def create_server() -> MCPServer:
     server.add_tool(toggle_daily_creatine, name="toggle_daily_creatine")
     server.add_tool(toggle_daily_supplement, name="toggle_daily_supplement")
 
-    # Goal tools (3)
+    # Goal tools (6)
     server.add_tool(set_daily_goal, name="set_daily_goal")
     server.add_tool(get_daily_goal, name="get_daily_goal")
     server.add_tool(toggle_day_off, name="toggle_day_off")
+    server.add_tool(set_goal_profile, name="set_goal_profile")
+    server.add_tool(list_goal_profiles, name="list_goal_profiles")
+    server.add_tool(set_active_profile, name="set_active_profile")
 
     # Workout tools (4)
     server.add_tool(register_workout, name="register_workout")

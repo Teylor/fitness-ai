@@ -893,26 +893,36 @@ def generate_html(form_type: Optional[str] = "hub") -> str:
         <!-- 1. Macro Goals, Consumed & Remaining -->
         <div>
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
-            <h3 style="font-size: var(--fs-base); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">🎯 Objetivos</h3>
+            <h3 style="font-size: var(--fs-base); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px;">🎯 Objetivos <span id="goal-active-label" style="font-size: var(--fs-xs); color: var(--primary); text-transform: none;"></span></h3>
             <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
               <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-day-off" onclick="toggleDayOffUI()" title="Alternar entre objetivos de Día de Entreno y Day Off">🏋️ Día Entreno</button>
               <button type="button" class="btn btn-secondary btn-sm" id="btn-config-goals" onclick="toggleGoalProfilesPanel()">⚙️ Objetivos</button>
             </div>
           </div>
           <div id="goal-profiles-panel" style="display: none; background: rgba(15, 23, 42, 0.7); border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 12px;">
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px;">
+              <span style="font-size: var(--fs-sm); color: var(--text-muted);">Perfil:</span>
+              <div id="goal-profile-tabs" style="display: flex; gap: 6px;">
+                <button type="button" class="btn btn-secondary btn-sm" id="goal-tab-bulk" onclick="selectGoalProfile('bulk')" title="Perfil Bulk">💪 Bulk</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="goal-tab-cut" onclick="selectGoalProfile('cut')" title="Perfil Cut">🔥 Cut</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="goal-tab-maintain" onclick="selectGoalProfile('maintain')" title="Perfil Maintain">⚖️ Maintain</button>
+              </div>
+              <span id="goal-active-badge" style="font-size: var(--fs-sm); color: var(--text-muted);"></span>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-activate-profile" onclick="activateGoalProfile()" style="display: none;">Usar este perfil</button>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 20px;">
               <form id="form-goal-training" onsubmit="saveGoalProfile(event, false)" style="display: flex; flex-direction: column; gap: 8px;">
-                <div style="font-weight: 700; font-size: var(--fs-md); color: var(--primary);">🏋️ Objetivo Día de Entreno (Default)</div>
+                <div style="font-weight: 700; font-size: var(--fs-md); color: var(--primary);">🏋️ Día de Entreno <span id="goal-form-profile-name" style="color: var(--text-muted); font-weight: 600;"></span></div>
                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
                   <div><label style="font-size: var(--fs-xs);">Kcal</label><input type="number" id="goal-tr-kcal" step="any" min="0" required placeholder="2500"></div>
                   <div><label style="font-size: var(--fs-xs);">Proteína (g)</label><input type="number" id="goal-tr-protein" step="any" min="0" required placeholder="180"></div>
                   <div><label style="font-size: var(--fs-xs);">Carbs (g)</label><input type="number" id="goal-tr-carbs" step="any" min="0" required placeholder="280"></div>
                   <div><label style="font-size: var(--fs-xs);">Grasas (g)</label><input type="number" id="goal-tr-fat" step="any" min="0" required placeholder="70"></div>
                 </div>
-                <button type="submit" class="btn btn-primary btn-sm" style="align-self: flex-start;">Guardar Entreno</button>
+                <button type="submit" class="btn btn-primary btn-sm" style="align-self: flex-start;">Guardar Perfil</button>
               </form>
-              <form id="form-goal-dayoff" onsubmit="saveGoalProfile(event, true)" style="display: flex; flex-direction: column; gap: 8px;">
-                <div style="font-weight: 700; font-size: var(--fs-md); color: var(--warning);">🏖️ Objetivo Day Off (Descanso)</div>
+              <form id="form-goal-dayoff" onsubmit="saveGoalProfile(event, true)" style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 14px;">
+                <div style="font-weight: 700; font-size: var(--fs-md); color: var(--warning);">🏖️ Day Off <span id="goal-form-profile-name-off" style="color: var(--text-muted); font-weight: 600;"></span></div>
                 <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
                   <div><label style="font-size: var(--fs-xs);">Kcal</label><input type="number" id="goal-off-kcal" step="any" min="0" required placeholder="2100"></div>
                   <div><label style="font-size: var(--fs-xs);">Proteína (g)</label><input type="number" id="goal-off-protein" step="any" min="0" required placeholder="180"></div>
@@ -2616,6 +2626,10 @@ def generate_html(form_type: Optional[str] = "hub") -> str:
     }}
 
     let currentSummaryIsDayOff = false;
+    let goalProfilesState = null;
+    let currentGoalProfile = 'bulk';
+
+    const GOAL_PROFILE_LABELS = {{ bulk: '💪 Bulk', cut: '🔥 Cut', maintain: '⚖️ Maintain' }};
 
     function toggleGoalProfilesPanel(force) {{
       const panel = document.getElementById('goal-profiles-panel');
@@ -2624,8 +2638,70 @@ def generate_html(form_type: Optional[str] = "hub") -> str:
       panel.style.display = show ? 'block' : 'none';
     }}
 
+    function selectGoalProfile(profile) {{
+      currentGoalProfile = profile;
+      renderGoalProfileTabs();
+      populateGoalForms();
+    }}
+
+    function renderGoalProfileTabs() {{
+      const active = goalProfilesState ? goalProfilesState.active_profile : null;
+      for (const p of ['bulk', 'cut', 'maintain']) {{
+        const tab = document.getElementById(`goal-tab-${{p}}`);
+        if (!tab) continue;
+        const isSelected = p === currentGoalProfile;
+        const isActive = p === active;
+        tab.className = 'btn btn-sm ' + (isSelected ? 'btn-primary' : 'btn-secondary');
+        tab.textContent = GOAL_PROFILE_LABELS[p] + (isActive ? ' ✓' : '');
+      }}
+      const badge = document.getElementById('goal-active-badge');
+      if (badge) {{
+        badge.textContent = active ? `Activo: ${{GOAL_PROFILE_LABELS[active] || active}}` : '';
+      }}
+      const label = document.getElementById('goal-active-label');
+      if (label) {{
+        label.textContent = active ? `(${{GOAL_PROFILE_LABELS[active] || active}})` : '';
+      }}
+      const activateBtn = document.getElementById('btn-activate-profile');
+      if (activateBtn) {{
+        activateBtn.style.display = active !== currentGoalProfile ? 'inline-block' : 'none';
+      }}
+      const nameTr = document.getElementById('goal-form-profile-name');
+      const nameOff = document.getElementById('goal-form-profile-name-off');
+      const label2 = GOAL_PROFILE_LABELS[currentGoalProfile] || currentGoalProfile;
+      if (nameTr) nameTr.textContent = `(${{label2}})`;
+      if (nameOff) nameOff.textContent = `(${{label2}})`;
+    }}
+
+    function populateGoalForms() {{
+      const slot = goalProfilesState && goalProfilesState.profiles
+        ? goalProfilesState.profiles[currentGoalProfile]
+        : null;
+      const tr = slot ? slot.training : null;
+      const off = slot ? slot.day_off : null;
+      const fill = (prefix, src) => {{
+        const k = document.getElementById(`${{prefix}}-kcal`);
+        const p = document.getElementById(`${{prefix}}-protein`);
+        const c = document.getElementById(`${{prefix}}-carbs`);
+        const f = document.getElementById(`${{prefix}}-fat`);
+        if (k) k.value = src && src.kcal !== undefined ? src.kcal : '';
+        if (p) p.value = src && src.protein !== undefined ? src.protein : '';
+        if (c) c.value = src && src.carbs !== undefined ? src.carbs : '';
+        if (f) f.value = src && src.fat !== undefined ? src.fat : '';
+      }};
+      fill('goal-tr', tr);
+      fill('goal-off', off);
+    }}
+
     function populateGoalProfiles(profiles) {{
       if (!profiles) return;
+      if (profiles.profiles) {{
+        goalProfilesState = profiles;
+        renderGoalProfileTabs();
+        populateGoalForms();
+        return;
+      }}
+      // Legacy fallback (training_default / day_off_default)
       const tr = profiles.training_default;
       if (tr) {{
         const k = document.getElementById('goal-tr-kcal');
@@ -2654,25 +2730,46 @@ def generate_html(form_type: Optional[str] = "hub") -> str:
       e.preventDefault();
       const prefix = isDayOff ? 'goal-off' : 'goal-tr';
       const payload = {{
+        profile: currentGoalProfile,
+        day_off: isDayOff,
         kcal: parseFloat(document.getElementById(`${{prefix}}-kcal`).value) || 0,
         protein: parseFloat(document.getElementById(`${{prefix}}-protein`).value) || 0,
         carbs: parseFloat(document.getElementById(`${{prefix}}-carbs`).value) || 0,
-        fat: parseFloat(document.getElementById(`${{prefix}}-fat`).value) || 0,
-        default: !isDayOff,
-        day_off_default: isDayOff
+        fat: parseFloat(document.getElementById(`${{prefix}}-fat`).value) || 0
       }};
       try {{
-        const res = await fetch('/api/set_daily_goal', {{
+        const res = await fetch('/api/set_goal_profile', {{
           method: 'POST',
           headers: {{ 'Content-Type': 'application/json' }},
           body: JSON.stringify(payload)
         }});
         const data = await res.json();
         if (data.status === 'ok') {{
-          showToast(isDayOff ? '🏖️ Objetivo Day Off guardado.' : '🏋️ Objetivo Día de Entreno guardado.', 'ok');
+          const label = GOAL_PROFILE_LABELS[currentGoalProfile] || currentGoalProfile;
+          showToast(isDayOff ? `🏖️ Day Off de ${{label}} guardado.` : `🏋️ Entreno de ${{label}} guardado.`, 'ok');
           await fetchSummary();
         }} else {{
           showToast(data.message || 'Error al guardar objetivos', 'error');
+        }}
+      }} catch (err) {{
+        showToast(`Error de conexión: ${{err.message}}`, 'error');
+      }}
+    }}
+
+    async function activateGoalProfile() {{
+      try {{
+        const res = await fetch('/api/set_active_profile', {{
+          method: 'POST',
+          headers: {{ 'Content-Type': 'application/json' }},
+          body: JSON.stringify({{ profile: currentGoalProfile }})
+        }});
+        const data = await res.json();
+        if (data.status === 'ok') {{
+          const label = GOAL_PROFILE_LABELS[currentGoalProfile] || currentGoalProfile;
+          showToast(`Perfil ${{label}} activado.`, 'ok');
+          await fetchSummary();
+        }} else {{
+          showToast(data.message || 'Error al activar perfil', 'error');
         }}
       }} catch (err) {{
         showToast(`Error de conexión: ${{err.message}}`, 'error');
